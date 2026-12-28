@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E060C">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Delete your account · Maske</title>
+<meta name="description" content="There are two ways to delete your Maske account. A deleted account cannot be restored.">
+<link rel="icon" href="/simge.png"><link rel="stylesheet" href="/stil.css">
+</head>
+<body><div class="kap">
+<header><a class="ad" href="/en"><img src="/maske.webp" width="62" height="39" alt="">Maske</a><a href="/hesap-silme" hreflang="tr" lang="tr">Türkçe</a></header>
+<main><h1>Delete your account</h1><p class="tarih">Last updated: 29 December 2026</p>
+<p>There are two ways to delete your Maske account. A deleted account cannot be restored.</p>
+<h2>In the app</h2>
+<p>Profile &gt; Settings &gt; Delete my account.</p>
+<h2>Right here</h2>
+<p>If the app is no longer on your phone, continue with the Google account you use for Maske.</p>
+<div class="sil" id="sil" aria-live="polite"><button id="ac">Continue with Google</button><noscript><p>This part is not open yet.</p></noscript></div>
+<script>
+(() => {
+  const W = {"open":"Continue with Google","wait":"One moment…","none":"There is no member with this Google account. Could you have used another one?","ask":"{name}, delete your account and everything in it? This cannot be undone.","yes":"Yes, delete my account","no":"Cancel","done":"Your account has been deleted. Farewell.","fail":"That did not work. Try again in a while, or write to us.","closed":"This part is not open yet."}, box = document.getElementById('sil');
+  const say = (text, ...rest) => { const p = document.createElement('p'); p.textContent = text; box.replaceChildren(p, ...rest); };
+  const button = (text, run, plain) => { const b = document.createElement('button'); b.textContent = text; b.onclick = run; if (plain) b.className = 'sade'; return b; };
+  const hex = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((n) => n.toString(16).padStart(2, '0')).join('');
+  let door, token;
+  const call = async (path, body, method = 'POST') => {
+    const r = await fetch((door.server || '') + path, { method, headers: { 'content-type': 'application/json', apikey: door.key, ...(token && { authorization: 'Bearer ' + token }) }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(path + ' ' + r.status);
+    return r.status === 204 ? null : r.json().catch(() => null);
+  };
+  const leave = () => call('/rest/v1/rpc/leave', {});
+  // Dosyalar uygulamadaki gibi önce silinir; olmazsa sunucunun gece temizliği toplar. Sesler ve zarflar kime gittiyse onun klasöründedir.
+  const sweep = async (box, folder) => {
+    const found = (await call('/storage/v1/object/list/' + box, { prefix: folder, limit: 1000 })) || [], files = found.filter((f) => f.id);
+    if (files.length) await call('/storage/v1/object/' + box, { prefixes: files.map((f) => folder + '/' + f.name) }, 'DELETE');
+    for (const f of found) if (!f.id) await sweep(box, folder + '/' + f.name);
+  };
+  const clear = async (uid) => { for (const box of ['masked', 'bare', 'voices', 'letters']) await sweep(box, uid); };
+  const safe = (run) => async () => { try { await run(); } catch (e) { console.error(e); say(W.fail); } };
+
+  const entered = (nonce) => (answer) => safe(async () => {
+    say(W.wait);
+    const pass = await call('/auth/v1/token?grant_type=id_token', { provider: 'google', id_token: answer.credential, nonce });
+    token = pass.access_token;
+    const me = await call('/rest/v1/rpc/me', {});
+    // Üye olmayan biri girdiyse giriş servisi onun için boş bir hesap açmıştır; o da burada silinir.
+    if (!me) { await leave(); return say(W.none); }
+    const yes = button(W.yes, safe(async () => { yes.disabled = no.disabled = true; await clear(pass.user.id).catch(console.error); await leave(); say(W.done); })), no = button(W.no, () => location.reload(), true);
+    say(W.ask.replace('{name}', () => me.name), yes, no);
+  })();
+
+  document.getElementById('ac').onclick = safe(async () => {
+    say(W.wait);
+    door = await fetch('/kapi.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!door?.google) return say(W.closed);
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const nonce = crypto.randomUUID(), place = document.createElement('div');
+    google.accounts.id.initialize({ client_id: door.google, nonce: await hex(nonce), callback: entered(nonce) });
+    box.replaceChildren(place);
+    google.accounts.id.renderButton(place, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: document.documentElement.lang });
+  });
+})();
+</script>
+<h2>What is deleted?</h2>
+<ul>
+<li>Your profile, likes, matches and chats at once; your photo and voice files within two days.</li>
+<li>They leave the backups within 3 months at the latest.</li>
+<li>Reports about you, and a fingerprint of accounts closed for breaking the rules, are kept.</li>
+</ul>
+<h2>If it does not work</h2>
+<p>Write to <a href="mailto:thekafsoul@gmail.com">thekafsoul@gmail.com</a> and we will help.</p>
+</main>
+<footer><a href="/en">Home</a><a href="/en/privacy">Privacy</a><a href="/en/rules">Rules</a><a href="/en/child-safety">Child safety</a></footer>
+</div></body>
+</html>

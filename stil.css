@@ -1,0 +1,33 @@
+@font-face{font-family:Bodoni;font-style:italic;font-weight:500;font-display:swap;src:url(/bodoni.woff2) format("woff2")}
+@font-face{font-family:Jost;font-weight:400;font-display:swap;src:url(/jost.woff2) format("woff2")}
+@font-face{font-family:Jost;font-weight:600;font-display:swap;src:url(/jost-kalin.woff2) format("woff2")}
+*{box-sizing:border-box}
+html{background:#0E060C;color:#FBEFF4;font:400 18px/1.62 Jost,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(60rem 34rem at 50% -8rem,rgba(209,15,122,.42),rgba(209,15,122,0)) no-repeat}
+.kap{max-width:700px;margin:0 auto;padding:26px 24px 72px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ad{display:flex;align-items:center;gap:12px;font:italic 500 27px/1 Bodoni,Georgia,serif;color:#FBEFF4;text-decoration:none}
+.ad img{width:62px;height:auto;display:block}
+a{color:#FFEBB4;text-underline-offset:3px;text-decoration-color:rgba(227,184,99,.6)}
+a:hover{text-decoration-color:#E3B863}
+:focus-visible{outline:2px solid #E3B863;outline-offset:3px;border-radius:4px}
+h1{font:italic 500 clamp(42px,9vw,62px)/1.06 Bodoni,Georgia,serif;margin:52px 0 8px;text-wrap:balance}
+h2{font:italic 500 29px/1.2 Bodoni,Georgia,serif;color:#FFEBB4;margin:44px 0 10px;text-wrap:balance}
+.tarih{color:#CDB0C0;font-size:16px;margin:0 0 26px}
+p{margin:0 0 14px;text-wrap:pretty}
+ul{margin:0 0 14px;padding:0;list-style:none}
+li{position:relative;padding-left:22px;margin-bottom:11px;text-wrap:pretty}
+li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;background:#E3B863;transform:rotate(45deg)}
+b{font-weight:600}
+footer{margin-top:60px;padding-top:20px;border-top:1px solid rgba(227,184,99,.42);display:flex;flex-wrap:wrap;gap:8px 24px;font-size:16px}
+.kapak{text-align:center}
+.kapak>img{width:min(76vw,430px);height:auto;display:block;margin:34px auto 6px}
+.kapak h1{margin:0 0 12px;font-size:clamp(64px,16vw,104px);line-height:1}
+.kapak .soz{white-space:pre-line;font-size:22px;line-height:1.45;color:#FFEBB4;margin-bottom:34px}
+.kapak+footer{justify-content:center}
+.sil{margin:18px 0 6px;padding:22px;border:1px solid rgba(227,184,99,.42);border-radius:16px;background:#1B0F18}
+.sil p:last-child{margin-bottom:0}
+.sil button{font:600 17px/1.2 Jost,system-ui,sans-serif;border:0;border-radius:999px;padding:15px 26px;margin:0 12px 10px 0;cursor:pointer;background:#D10F7A;color:#fff}
+.sil button.sade{background:none;color:#FBEFF4;box-shadow:inset 0 0 0 1px rgba(227,184,99,.6)}
+.sil button:disabled{opacity:.6;cursor:default}
+@media (prefers-reduced-motion:no-preference){.kapak>img{animation:nefes 8s ease-in-out infinite alternate}@keyframes nefes{from{transform:translateY(-5px) rotate(-1.2deg)}to{transform:translateY(6px) rotate(1.2deg)}}}

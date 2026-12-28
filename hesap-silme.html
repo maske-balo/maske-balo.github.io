@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E060C">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Hesabını sil · Maske</title>
+<meta name="description" content="Hesabını iki yoldan silebilirsin. Silinen hesap geri gelmez.">
+<link rel="icon" href="/simge.png"><link rel="stylesheet" href="/stil.css">
+</head>
+<body><div class="kap">
+<header><a class="ad" href="/"><img src="/maske.webp" width="62" height="39" alt="">Maske</a><a href="/en/delete-account" hreflang="en" lang="en">English</a></header>
+<main><h1>Hesabını sil</h1><p class="tarih">Son güncelleme: 29 Aralık 2026</p>
+<p>Hesabını iki yoldan silebilirsin. Silinen hesap geri gelmez.</p>
+<h2>Uygulamadan</h2>
+<p>Profil &gt; Ayarlar &gt; Hesabımı sil.</p>
+<h2>Buradan</h2>
+<p>Uygulama telefonunda değilse, Maske’ye girerken kullandığın Google hesabıyla devam et.</p>
+<div class="sil" id="sil" aria-live="polite"><button id="ac">Google ile devam et</button><noscript><p>Bu bölüm henüz açılmadı.</p></noscript></div>
+<script>
+(() => {
+  const W = {"open":"Google ile devam et","wait":"Bakıyoruz…","none":"Bu Google hesabıyla kayıtlı bir üye yok. Başka bir hesapla girmiş olabilir misin?","ask":"{name}, hesabın ve içindeki her şey silinsin mi? Bunu geri alamazsın.","yes":"Evet, hesabımı sil","no":"Vazgeç","done":"Hesabın silindi. Yolun açık olsun.","fail":"Olmadı. Biraz sonra yeniden dene ya da bize yaz.","closed":"Bu bölüm henüz açılmadı."}, box = document.getElementById('sil');
+  const say = (text, ...rest) => { const p = document.createElement('p'); p.textContent = text; box.replaceChildren(p, ...rest); };
+  const button = (text, run, plain) => { const b = document.createElement('button'); b.textContent = text; b.onclick = run; if (plain) b.className = 'sade'; return b; };
+  const hex = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((n) => n.toString(16).padStart(2, '0')).join('');
+  let door, token;
+  const call = async (path, body, method = 'POST') => {
+    const r = await fetch((door.server || '') + path, { method, headers: { 'content-type': 'application/json', apikey: door.key, ...(token && { authorization: 'Bearer ' + token }) }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(path + ' ' + r.status);
+    return r.status === 204 ? null : r.json().catch(() => null);
+  };
+  const leave = () => call('/rest/v1/rpc/leave', {});
+  // Dosyalar uygulamadaki gibi önce silinir; olmazsa sunucunun gece temizliği toplar. Sesler ve zarflar kime gittiyse onun klasöründedir.
+  const sweep = async (box, folder) => {
+    const found = (await call('/storage/v1/object/list/' + box, { prefix: folder, limit: 1000 })) || [], files = found.filter((f) => f.id);
+    if (files.length) await call('/storage/v1/object/' + box, { prefixes: files.map((f) => folder + '/' + f.name) }, 'DELETE');
+    for (const f of found) if (!f.id) await sweep(box, folder + '/' + f.name);
+  };
+  const clear = async (uid) => { for (const box of ['masked', 'bare', 'voices', 'letters']) await sweep(box, uid); };
+  const safe = (run) => async () => { try { await run(); } catch (e) { console.error(e); say(W.fail); } };
+
+  const entered = (nonce) => (answer) => safe(async () => {
+    say(W.wait);
+    const pass = await call('/auth/v1/token?grant_type=id_token', { provider: 'google', id_token: answer.credential, nonce });
+    token = pass.access_token;
+    const me = await call('/rest/v1/rpc/me', {});
+    // Üye olmayan biri girdiyse giriş servisi onun için boş bir hesap açmıştır; o da burada silinir.
+    if (!me) { await leave(); return say(W.none); }
+    const yes = button(W.yes, safe(async () => { yes.disabled = no.disabled = true; await clear(pass.user.id).catch(console.error); await leave(); say(W.done); })), no = button(W.no, () => location.reload(), true);
+    say(W.ask.replace('{name}', () => me.name), yes, no);
+  })();
+
+  document.getElementById('ac').onclick = safe(async () => {
+    say(W.wait);
+    door = await fetch('/kapi.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!door?.google) return say(W.closed);
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const nonce = crypto.randomUUID(), place = document.createElement('div');
+    google.accounts.id.initialize({ client_id: door.google, nonce: await hex(nonce), callback: entered(nonce) });
+    box.replaceChildren(place);
+    google.accounts.id.renderButton(place, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: document.documentElement.lang });
+  });
+})();
+</script>
+<h2>Ne silinir?</h2>
+<ul>
+<li>Profilin, beğenilerin, eşleşmelerin ve sohbetlerin hemen; fotoğraf ve ses dosyaların iki gün içinde silinir.</li>
+<li>Yedeklerden en geç 3 ay içinde çıkarlar.</li>
+<li>Hakkındaki şikâyetler ve kurallara uymadığı için kapatılan hesapların özeti kalır.</li>
+</ul>
+<h2>Olmuyorsa</h2>
+<p><a href="mailto:thekafsoul@gmail.com">thekafsoul@gmail.com</a> adresine yaz, yardım edelim.</p>
+</main>
+<footer><a href="/">Ana sayfa</a><a href="/gizlilik">Gizlilik</a><a href="/kurallar">Kurallar</a><a href="/cocuk-guvenligi">Çocuk güvenliği</a></footer>
+</div></body>
+</html>
